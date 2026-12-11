@@ -19,24 +19,16 @@ class _NoPageTransitionsBuilder extends PageTransitionsBuilder {
       child;
 }
 
-const PageTransitionsTheme _kAppPageTransitionsTheme = kIsWeb
-    ? PageTransitionsTheme(
-        builders: {
-          TargetPlatform.android: _NoPageTransitionsBuilder(),
-          TargetPlatform.iOS: _NoPageTransitionsBuilder(),
-          TargetPlatform.windows: _NoPageTransitionsBuilder(),
-          TargetPlatform.macOS: _NoPageTransitionsBuilder(),
-          TargetPlatform.linux: _NoPageTransitionsBuilder(),
-          TargetPlatform.fuchsia: _NoPageTransitionsBuilder(),
-        },
-      )
-    : PageTransitionsTheme(
-        builders: {
-          TargetPlatform.windows: ZoomPageTransitionsBuilder(),
-          TargetPlatform.android: ZoomPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        },
-      );
+const PageTransitionsTheme _kAppPageTransitionsTheme = PageTransitionsTheme(
+  builders: {
+    TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+    TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+    TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+    TargetPlatform.windows: ZoomPageTransitionsBuilder(),
+    TargetPlatform.linux: ZoomPageTransitionsBuilder(),
+    TargetPlatform.fuchsia: CupertinoPageTransitionsBuilder(),
+  },
+);
 
 /// Visual UI themes selectable from Settings -> Theme.
 enum AppVisualTheme {

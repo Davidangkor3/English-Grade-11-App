@@ -5,6 +5,7 @@ import 'utils/web_audio_bridge.dart';
 import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' show ImageFilter;
+import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart' show GestureBinding, PointerDeviceKind;
 import 'package:flutter/material.dart';
@@ -1406,15 +1407,18 @@ Widget buildVocabImage(
   );
 }
 
-/// Fast, silky 60fps/120fps GPU-only page route (no laggy ScaleTransition rasterization).
-/// On Web (iPhone Safari / mobile browsers), transitions are disabled completely for instant zero-lag navigation.
+/// Native iOS 120Hz silky slide transition + interactive swipe-from-left-edge back gesture
+/// on iOS and Web (SkWasm), with lightweight GPU slide/fade on Android/Windows.
 Route<T> buildSmoothPageRoute<T>(Widget page, {bool enabled = true}) {
-  if (!enabled || kIsWeb) {
+  if (!enabled) {
     return PageRouteBuilder<T>(
       pageBuilder: (_, __, ___) => page,
       transitionDuration: Duration.zero,
       reverseTransitionDuration: Duration.zero,
     );
+  }
+  if (kIsWeb || Platform.isIOS) {
+    return CupertinoPageRoute<T>(builder: (_) => page);
   }
   return PageRouteBuilder<T>(
     transitionDuration: const Duration(milliseconds: 210),
@@ -1438,6 +1442,30 @@ Route<T> buildSmoothPageRoute<T>(Widget page, {bool enabled = true}) {
       );
     },
   );
+}
+
+/// Native iOS spring-bounce scroll physics on Web & iOS for authentic 120Hz momentum.
+class _NativeIosScrollBehavior extends MaterialScrollBehavior {
+  const _NativeIosScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    if (kIsWeb || Platform.isIOS) {
+      return const BouncingScrollPhysics(
+        decelerationRate: ScrollDecelerationRate.fast,
+        parent: AlwaysScrollableScrollPhysics(),
+      );
+    }
+    return super.getScrollPhysics(context);
+  }
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => const {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+      };
 }
 
 class VocabTeacherApp extends StatelessWidget {
@@ -1470,6 +1498,7 @@ class VocabTeacherApp extends StatelessWidget {
             return MaterialApp(
               title: 'English Grade 11 by Pal Sophakdiy',
               debugShowCheckedModeBanner: false,
+              scrollBehavior: const _NativeIosScrollBehavior(),
               navigatorObservers: [_StopAudioOnRouteChangeObserver()],
               theme: buildAppTheme(
                 theme: activeTheme,
