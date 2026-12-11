@@ -1624,7 +1624,7 @@ class _CategoryDashboardScreenState extends State<CategoryDashboardScreen>
   bool _notificationVoiceEnabled = true;
   String _uiFontStyle = 'Default';
   AppVisualTheme _uiTheme = AppVisualTheme.classic;
-  static const int kCurrentAppBuildNumber = 19;
+  static const int kCurrentAppBuildNumber = 20;
   static const int kMaxUnitUndoSteps = 10;
   List<List<Map<String, dynamic>>> _unitsUndoStack = [];
   List<List<Map<String, dynamic>>> _unitsRedoStack = [];
@@ -19139,25 +19139,82 @@ class _CategoryDashboardScreenState extends State<CategoryDashboardScreen>
     );
   }
 
+  Widget _buildGlowingProPillBadge({bool compact = false}) {
+    return Container(
+      key: const Key('student_top_left_pro_badge'),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 10,
+        vertical: compact ? 2.5 : 3.5,
+      ),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        gradient: const RadialGradient(
+          center: Alignment(0.0, 0.15),
+          radius: 1.05,
+          colors: [
+            Color(0xFF090D1A),
+            Color(0xFF0E1C3D),
+            Color(0xFF254D8F),
+          ],
+          stops: [0.0, 0.62, 1.0],
+        ),
+        border: Border.all(
+          color: const Color(0xFF60A5FA).withValues(alpha: 0.72),
+          width: 1.1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF3B82F6).withValues(alpha: 0.45),
+            blurRadius: 8,
+            spreadRadius: 0.4,
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 4,
+            offset: const Offset(0, 1.5),
+          ),
+        ],
+      ),
+      child: Text(
+        'Pro',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: compact ? 10.5 : 11.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.3,
+          height: 1.1,
+        ),
+      ),
+    );
+  }
+
   Future<void> _showUnitUnlockDialog(int unitNumber) async {
     final unitCfg = _units.cast<BookUnitConfig?>().firstWhere(
           (u) => _unitNumberOf(u?.unitId ?? '') == unitNumber,
           orElse: () => null,
         );
     final unitTitle = unitCfg?.title ?? 'Unit $unitNumber';
-    // If student ALREADY activated Standard Mode (not PRO) and this unit is locked by Teacher:
-    // allow unlocking this unit right away using 50 Stars or 3 Diamonds, or upgrading to PRO (20 Credits).
-    if (_hasPaidStandardOrProUnlock && !_isCurrentStudentPro && !_canTeacherEdit) {
+    // Paid students (Standard or PRO) NEVER see the payment popup again!
+    // - PRO students: unlock directly via PRO Credits (20) or 50 Stars / 3 Diamonds (zero pay/upgrade popups).
+    // - Standard students: unlock via 50 Stars / 3 Diamonds, with optional Upgrade to PRO still available.
+    if (_hasPaidStandardOrProUnlock && !_canTeacherEdit) {
       final entry = _currentStudentEntry;
       final stars = entry?.totalStars ?? 0;
       final diamonds = entry?.totalDiamonds ?? 0;
+      final isPro = _isCurrentStudentPro;
+      final proCreditsLeft =
+          (kProUnitUnlockCreditLimit - _proUnitUnlockCreditsUsed)
+              .clamp(0, kProUnitUnlockCreditLimit);
       final didUnlock = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Row(
             children: [
-              Icon(Icons.lock_clock_rounded, color: Colors.amber.shade800),
+              Icon(
+                isPro ? Icons.bolt_rounded : Icons.lock_clock_rounded,
+                color: isPro ? const Color(0xFF2563EB) : Colors.amber.shade800,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -19165,6 +19222,7 @@ class _CategoryDashboardScreenState extends State<CategoryDashboardScreen>
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                 ),
               ),
+              if (isPro) _buildGlowingProPillBadge(compact: true),
             ],
           ),
           content: Column(
@@ -19172,9 +19230,46 @@ class _CategoryDashboardScreenState extends State<CategoryDashboardScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Standard Mode is active! Unit $unitNumber ($unitTitle) opens automatically when your Teacher unlocks it or assigns homework—or unlock it yourself right now:',
+                isPro
+                    ? 'PRO Mode is active! Unlock Unit $unitNumber ($unitTitle) right now using a PRO Credit, 50 Stars, or 3 Diamonds:'
+                    : 'Standard Mode is active! Unit $unitNumber ($unitTitle) opens automatically when your Teacher unlocks it or assigns homework—or unlock it yourself right now:',
               ),
               const SizedBox(height: 14),
+              if (isPro) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF1D4ED8),
+                    ),
+                    icon: const Icon(Icons.bolt_rounded, size: 18),
+                    label: Text(
+                      'Use 1 PRO Credit ($proCreditsLeft / $kProUnitUnlockCreditLimit Left)',
+                    ),
+                    onPressed: proCreditsLeft > 0
+                        ? () async {
+                            setState(() {
+                              _proUnitUnlockCreditsUsed++;
+                              if (!_unlockedUnits.contains(unitNumber)) {
+                                _unlockedUnits.add(unitNumber);
+                                _unlockedUnits.sort();
+                              }
+                              if (entry != null &&
+                                  !entry.unlockedUnits.contains(unitNumber)) {
+                                entry.unlockedUnits.add(unitNumber);
+                                entry.unlockedUnits.sort();
+                              }
+                            });
+                            await _syncService
+                                .saveUnlockedUnitsLocally(_unlockedUnits);
+                            await _saveAndSync();
+                            if (ctx.mounted) Navigator.pop(ctx, true);
+                          }
+                        : null,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
@@ -19239,14 +19334,15 @@ class _CategoryDashboardScreenState extends State<CategoryDashboardScreen>
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Close'),
             ),
-            FilledButton.icon(
-              icon: const Icon(Icons.workspace_premium_rounded, size: 18),
-              label: const Text('Upgrade to PRO (20 Credits)'),
-              onPressed: () {
-                Navigator.pop(ctx, false);
-                unawaited(_openProUpgradeDialog());
-              },
-            ),
+            if (!isPro)
+              FilledButton.icon(
+                icon: const Icon(Icons.workspace_premium_rounded, size: 18),
+                label: const Text('Upgrade to PRO (20 Credits)'),
+                onPressed: () {
+                  Navigator.pop(ctx, false);
+                  unawaited(_openProUpgradeDialog());
+                },
+              ),
           ],
         ),
       );
@@ -22359,6 +22455,17 @@ class _CategoryDashboardScreenState extends State<CategoryDashboardScreen>
                                     fontFamilyFallback: kKhmerNameFontFallback,
                                   ),
                                 ),
+                              ),
+                            ),
+                          ],
+                          if (_isCurrentStudentPro) ...[
+                            const SizedBox(width: 6),
+                            GestureDetector(
+                              onTap: () => _openSyncAndAccountDialog(
+                                showAccountSyncAndDangerActions: false,
+                              ),
+                              child: _buildGlowingProPillBadge(
+                                compact: compactAppBar || tinyAppBar,
                               ),
                             ),
                           ],
