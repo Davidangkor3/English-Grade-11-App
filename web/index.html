@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="google-signin-client_id" content="867123169750-0ng7k7rj3gc3aiapc5gv8ppkfkqtv0tm.apps.googleusercontent.com">
+  <meta name="description" content="English Grade 11 — Interactive Student Study App">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="English Grade 11">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>English Grade 11</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      overscroll-behavior-y: none;
+      -webkit-overflow-scrolling: auto;
+      touch-action: none;
+      background-color: #0F172A;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    flt-glass-pane, flutter-view {
+      touch-action: none !important;
+      overscroll-behavior: none !important;
+    }
+    #eg11-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(160deg, #0F172A 0%, #1E3A8A 100%);
+      color: #F8FAFC;
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.25s ease;
+    }
+    #eg11-loader .spinner {
+      width: 42px;
+      height: 42px;
+      border: 4px solid rgba(255,255,255,0.22);
+      border-top-color: #38BDF8;
+      border-radius: 50%;
+      animation: eg11spin 0.85s linear infinite;
+      margin-bottom: 14px;
+    }
+    @keyframes eg11spin { to { transform: rotate(360deg); } }
+    #eg11-inapp-banner {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10000;
+      background: linear-gradient(135deg, #1D4ED8, #0284C7);
+      color: #FFFFFF;
+      padding: 12px 14px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.32);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    #eg11-inapp-banner .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    #eg11-inapp-banner .btns {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    #eg11-inapp-banner button, #eg11-inapp-banner a {
+      border: none;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    #eg11-inapp-banner .btn-open {
+      background: #FACC15;
+      color: #0F172A;
+    }
+    #eg11-inapp-banner .btn-close {
+      background: rgba(255,255,255,0.18);
+      color: #FFFFFF;
+    }
+  </style>
+  <script>
+    (function () {
+      function lockViewportTop() {
+        try {
+          if (window.scrollY !== 0 || window.scrollX !== 0) {
+            window.scrollTo(0, 0);
+          }
+        } catch (e) {}
+      }
+      window.addEventListener('scroll', lockViewportTop, { passive: true });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', lockViewportTop, { passive: true });
+        window.visualViewport.addEventListener('scroll', lockViewportTop, { passive: true });
+      }
+    })();
+  </script>
+  <script>
+    (function () {
+      var gen = 0;
+      var audioCtx = null;
+      var blockedVoices = [
+        'albert','bad news','bahh','bells','boing','bubbles','cellos',
+        'eddy','flo','good news','grandma','grandpa','jester','junior',
+        'kathy','organ','ralph','reed','rocko','sandy','shelley',
+        'superstar','trinoids','whisper','wobble','zarvox','fred'
+      ];
+
+      function getCtx() {
+        var C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        if (!audioCtx) audioCtx = new C();
+        if (audioCtx.state === 'suspended') {
+          try { audioCtx.resume(); } catch (e) {}
+        }
+        return audioCtx;
+      }
+
+      function pickVoice(gender) {
+        if (!window.speechSynthesis) return null;
+        var voices = window.speechSynthesis.getVoices() || [];
+        var wantMale = (gender || '').toLowerCase() === 'male';
+        var best = null;
+        var bestScore = -999;
+        for (var i = 0; i < voices.length; i++) {
+          var v = voices[i];
+          var lang = (v.lang || '').toLowerCase();
+          if (!lang.startsWith('en')) continue;
+          var name = (v.name || '').toLowerCase();
+          var blocked = false;
+          for (var b = 0; b < blockedVoices.length; b++) {
+            if (name.indexOf(blockedVoices[b]) !== -1) { blocked = true; break; }
+          }
+          if (blocked) continue;
+          var score = 0;
+          if (lang === 'en-gb') score += 50;
+          else if (lang === 'en-us') score += 45;
+          if (name.indexOf('google') !== -1 || name.indexOf('natural') !== -1 || name.indexOf('neural') !== -1) score += 40;
+          if (name.indexOf('samantha') !== -1 || name.indexOf('sonia') !== -1 || name.indexOf('ryan') !== -1 || name.indexOf('daniel') !== -1 || name.indexOf('ava') !== -1 || name.indexOf('aria') !== -1) score += 25;
+          if (wantMale && (name.indexOf('male') !== -1 || name.indexOf('ryan') !== -1 || name.indexOf('daniel') !== -1 || name.indexOf('guy') !== -1)) score += 20;
+          if (!wantMale && (name.indexOf('female') !== -1 || name.indexOf('sonia') !== -1 || name.indexOf('samantha') !== -1 || name.indexOf('aria') !== -1)) score += 15;
+          if (score > bestScore) { bestScore = score; best = v; }
+        }
+        return best;
+      }
+
+      function splitSentences(text) {
+        var clean = (text || '').trim();
+        if (!clean) return [];
+        if (clean.length <= 160) return [clean];
+        var parts = clean.match(/[^.!?\n]+[.!?\n]*/g) || [clean];
+        var out = [];
+        for (var i = 0; i < parts.length; i++) {
+          var p = parts[i].trim();
+          if (p) out.push(p);
+        }
+        return out.length ? out : [clean];
+      }
+
+      window.eg11Audio = {
+        stop: function () {
+          gen++;
+          try {
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+          } catch (e) {}
+        },
+        speak: function (text, gender, onDone) {
+          gen++;
+          var myGen = gen;
+          try {
+            if (!window.speechSynthesis) {
+              if (onDone) onDone(false);
+              return;
+            }
+            window.speechSynthesis.cancel();
+            var chunks = splitSentences(text);
+            if (!chunks.length) {
+              if (onDone) onDone(true);
+              return;
+            }
+            var idx = 0;
+            function nextChunk() {
+              if (myGen !== gen) {
+                if (onDone) onDone(false);
+                return;
+              }
+              if (idx >= chunks.length) {
+                if (onDone) onDone(true);
+                return;
+              }
+              var u = new SpeechSynthesisUtterance(chunks[idx++]);
+              var v = pickVoice(gender);
+              if (v) u.voice = v;
+              u.lang = (v && v.lang) ? v.lang : 'en-GB';
+              u.rate = 0.96;
+              u.pitch = 1.0;
+              u.volume = 1.0;
+              u.onend = function () { nextChunk(); };
+              u.onerror = function () {
+                if (myGen === gen && onDone) onDone(false);
+              };
+              window.speechSynthesis.speak(u);
+            }
+            nextChunk();
+          } catch (e) {
+            if (onDone) onDone(false);
+          }
+        },
+        playEffect: function (effect) {
+          try {
+            var eff = (effect || '').toLowerCase();
+            if (eff === 'pvp_hype_intro') {
+              try {
+                if (window._eg11PvpHypeAudio) {
+                  window._eg11PvpHypeAudio.pause();
+                  window._eg11PvpHypeAudio.currentTime = 0;
+                }
+                var audio = new Audio('assets/assets/audio/pvp_hype_intro_256k.mp3');
+                audio.volume = 0.9;
+                window._eg11PvpHypeAudio = audio;
+                var p = audio.play();
+                if (p && p.catch) p.catch(function () {});
+              } catch (e) {}
+              return;
+            }
+            var ctx = getCtx();
+            if (!ctx) return;
+            var now = ctx.currentTime;
+            if (eff === 'wrong' || eff === 'warning') {
+              var osc = ctx.createOscillator();
+              var gain = ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(240, now);
+              osc.frequency.linearRampToValueAtTime(175, now + 0.18);
+              gain.gain.setValueAtTime(0.18, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+              osc.connect(gain); gain.connect(ctx.destination);
+              osc.start(now); osc.stop(now + 0.23);
+            } else {
+              var notes = [523.25, 659.25, 783.99];
+              for (var i = 0; i < notes.length; i++) {
+                var o = ctx.createOscillator();
+                var g = ctx.createGain();
+                o.type = 'sine';
+                var t = now + i * 0.055;
+                o.frequency.setValueAtTime(notes[i], t);
+                g.gain.setValueAtTime(0.14, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+                o.connect(g); g.connect(ctx.destination);
+                o.start(t); o.stop(t + 0.19);
+              }
+            }
+          } catch (e) {}
+        }
+      };
+      if (window.speechSynthesis && window.speechSynthesis.getVoices) {
+        window.speechSynthesis.getVoices();
+      }
+      function unlockIosAudio() {
+        try { getCtx(); } catch (e) {}
+      }
+      window.addEventListener('touchstart', unlockIosAudio, { once: true, passive: true });
+      window.addEventListener('click', unlockIosAudio, { once: true, passive: true });
+    })();
+  </script>
+</head>
+<body>
+  <div id="eg11-inapp-banner">
+    <div class="row">
+      <div id="eg11-inapp-msg">
+        <strong>Telegram Browser Detected:</strong> For saved progress, audio &amp; Google Sign-In, tap <strong>Share / ⋮ &rarr; Open in Safari / Chrome</strong>.<br>
+        <span style="opacity:0.92;font-size:12px;">សូមបើកក្នុង Safari ឬ Chrome ដើម្បីរក្សាទុកពិន្ទុ និងប្រើសំឡេងបានពេញលេញ។</span>
+      </div>
+      <div class="btns">
+        <a id="eg11-open-ext" class="btn-open" href="#" style="display:none;">Open in Chrome</a>
+        <button id="eg11-copy-url" class="btn-open" type="button">Copy Link</button>
+        <button id="eg11-dismiss-banner" class="btn-close" type="button">✕</button>
+      </div>
+    </div>
+  </div>
+  <div id="eg11-loader">
+    <div class="spinner"></div>
+    <div style="font-size:17px;font-weight:800;letter-spacing:0.2px;">English Grade 11</div>
+    <div style="font-size:12.5px;color:#BAE6FD;margin-top:4px;">Loading study app...</div>
+  </div>
+  <script>
+    (function () {
+      var ua = navigator.userAgent || '';
+      var isIos = /iPhone|iPad|iPod/i.test(ua);
+      var isAndroid = /Android/i.test(ua);
+      var isTelegram = /Telegram/i.test(ua) || !!(window.TelegramWebviewProxy || window.Telegram);
+      var isIosWebView = isIos && !/Safari\//i.test(ua) && !/CriOS|FxiOS/i.test(ua);
+      var isInApp = isTelegram || isIosWebView || /FBAN|FBAV|Instagram|Line\/|Messenger/i.test(ua);
+
+      if (isInApp) {
+        // Prevent Telegram iOS in-app sheet from hijacking scroll-up (downward finger swipe) to dismiss the page
+        try {
+          if (window.Telegram && window.Telegram.WebApp) {
+            if (typeof window.Telegram.WebApp.expand === 'function') {
+              window.Telegram.WebApp.expand();
+            }
+            if (typeof window.Telegram.WebApp.disableVerticalSwipes === 'function') {
+              window.Telegram.WebApp.disableVerticalSwipes();
+            }
+          }
+        } catch (e) {}
+
+        var _touchStartY = 0;
+        document.addEventListener('touchstart', function (e) {
+          if (e.touches && e.touches.length === 1) {
+            _touchStartY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+        document.addEventListener('touchmove', function (e) {
+          try {
+            var target = e.target;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+              return;
+            }
+            if (e.touches && e.touches.length === 1) {
+              var dy = e.touches[0].clientY - _touchStartY;
+              // Downward finger drag (scrolling back UP) at scrollY == 0 triggers Telegram iOS sheet dismiss
+              if (dy > 0 && window.scrollY <= 0 && e.cancelable) {
+                e.preventDefault();
+              }
+            }
+          } catch (err) {}
+        }, { passive: false });
+
+        var banner = document.getElementById('eg11-inapp-banner');
+        if (banner) {
+          banner.style.display = 'block';
+          var openBtn = document.getElementById('eg11-open-ext');
+          if (isAndroid && openBtn) {
+            var cleanUrl = location.href.replace(/^https?:\/\//i, '');
+            openBtn.href = 'intent://' + cleanUrl + '#Intent;scheme=https;package=com.android.chrome;end';
+            openBtn.style.display = 'inline-block';
+          }
+          var copyBtn = document.getElementById('eg11-copy-url');
+          if (copyBtn) {
+            copyBtn.onclick = function () {
+              try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(location.href);
+                  copyBtn.textContent = 'Copied!';
+                  setTimeout(function () { copyBtn.textContent = 'Copy Link'; }, 2000);
+                }
+              } catch (e) {}
+            };
+          }
+          var closeBtn = document.getElementById('eg11-dismiss-banner');
+          if (closeBtn) {
+            closeBtn.onclick = function () { banner.style.display = 'none'; };
+          }
+        }
+      }
+
+      function hideLoader() {
+        var el = document.getElementById('eg11-loader');
+        if (el && el.parentNode) {
+          el.style.opacity = '0';
+          setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 260);
+        }
+      }
+      window.addEventListener('flutter-first-frame', hideLoader);
+      // Fallback: hide loader once Flutter attaches its view or after 12s max
+      var obs = new MutationObserver(function () {
+        if (document.querySelector('flt-glass-pane, flutter-view')) {
+          hideLoader();
+          obs.disconnect();
+        }
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+      setTimeout(hideLoader, 12000);
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
