@@ -1624,7 +1624,7 @@ class _CategoryDashboardScreenState extends State<CategoryDashboardScreen>
   bool _notificationVoiceEnabled = true;
   String _uiFontStyle = 'Default';
   AppVisualTheme _uiTheme = AppVisualTheme.classic;
-  static const int kCurrentAppBuildNumber = 20;
+  static const int kCurrentAppBuildNumber = 22;
   static const int kMaxUnitUndoSteps = 10;
   List<List<Map<String, dynamic>>> _unitsUndoStack = [];
   List<List<Map<String, dynamic>>> _unitsRedoStack = [];
@@ -3036,8 +3036,9 @@ class _CategoryDashboardScreenState extends State<CategoryDashboardScreen>
       } else if (settings['uiTheme'] is String) {
         var loadedTheme = parseAppVisualTheme(settings['uiTheme'] as String);
         if (_isStudentOnlyDevice && !_canTeacherEdit) {
-          final hasStandardOrPro =
-              _unlockedUnits.any((u) => u > 1) || _isCurrentStudentPro;
+          final hasStandardOrPro = _hasStandardLicense ||
+              _unlockedUnits.any((u) => u > 1) ||
+              _isCurrentStudentPro;
           if (loadedTheme == AppVisualTheme.khmer && !_isCurrentStudentPro) {
             loadedTheme = AppVisualTheme.classic;
           } else if (loadedTheme == AppVisualTheme.liquidGlass &&
@@ -3820,6 +3821,9 @@ class _CategoryDashboardScreenState extends State<CategoryDashboardScreen>
       'isUnitGridView': _isUnitGridView,
       kAppSwitchLockoutUntilMsKey: _appSwitchLockoutUntilMs,
       'eg11_fresh_launch_v1_b4_reset_done': true,
+      'eg11_unit1_only_cleanup_v9_done': true,
+      'eg11_classic_default_theme_v10_done': true,
+      'eg11_standard_teacher_gate_v14_done': true,
     });
   }
 

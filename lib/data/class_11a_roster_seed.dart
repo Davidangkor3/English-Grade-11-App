@@ -245,7 +245,7 @@ const List<SeedStudentProfile> kClass11AStudents = [
   SeedStudentProfile(
     order: 34,
     studentId: '112056',
-    name: 'រម៉ា រចនា',
+    name: 'រ៉ម រចនា',
     gender: 'ស',
   ),
   SeedStudentProfile(
@@ -517,7 +517,7 @@ const List<SeedStudentProfile> kClass11BStudents = [
   SeedStudentProfile(
     order: 14,
     studentId: '112095',
-    name: 'ឈឿន ធារី',
+    name: 'ឈឿន ឆវី',
     gender: 'ស',
     className: '11B',
     school: 'វិទ្យាល័យបាកាន',
