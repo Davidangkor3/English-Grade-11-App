@@ -33,6 +33,8 @@
   <link rel="icon" type="image/png" href="favicon.png"/>
 
   <title>English Grade 11</title>
+  <link rel="preconnect" href="https://english-grade-11-cae05-default-rtdb.asia-southeast1.firebasedatabase.app" crossorigin>
+  <link rel="dns-prefetch" href="https://english-grade-11-cae05-default-rtdb.asia-southeast1.firebasedatabase.app">
   <link rel="manifest" href="manifest.json">
   <style>
     html, body {
@@ -52,6 +54,9 @@
     flt-glass-pane, flutter-view {
       touch-action: none !important;
       overscroll-behavior: none !important;
+      will-change: transform;
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
     }
     #eg11-loader {
       position: fixed;

@@ -64,6 +64,9 @@ import 'widgets/liquid_glass_ui.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   GestureBinding.instance.resamplingEnabled = true;
+  // Boost decoded image cache for butter-smooth 120fps scrolling on Web & mobile
+  PaintingBinding.instance.imageCache.maximumSize = 250;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 150 << 20;
   if (Platform.isAndroid) {
     unawaited(
       kVocabAudioChannel
@@ -17899,6 +17902,8 @@ class _CategoryDashboardScreenState extends State<CategoryDashboardScreen>
                   return GridView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
+                    addRepaintBoundaries: true,
+                    addAutomaticKeepAlives: true,
                     itemCount: unitGames.length,
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: cols,
