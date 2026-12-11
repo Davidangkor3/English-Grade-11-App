@@ -1624,7 +1624,7 @@ class _CategoryDashboardScreenState extends State<CategoryDashboardScreen>
   bool _notificationVoiceEnabled = true;
   String _uiFontStyle = 'Default';
   AppVisualTheme _uiTheme = AppVisualTheme.classic;
-  static const int kCurrentAppBuildNumber = 18;
+  static const int kCurrentAppBuildNumber = 19;
   static const int kMaxUnitUndoSteps = 10;
   List<List<Map<String, dynamic>>> _unitsUndoStack = [];
   List<List<Map<String, dynamic>>> _unitsRedoStack = [];

@@ -1,7 +1,7 @@
 name: vocab_teacher_app
 description: Cross-platform Teacher & Student Vocabulary Pronunciation App (Windows .exe & Android .apk) with Google Drive Sync.
 publish_to: 'none'
-version: 1.0.0+18
+version: 1.0.0+19
 
 environment:
   sdk: '>=3.2.0 <4.0.0'

@@ -2563,11 +2563,73 @@ class GoogleDriveSyncService {
             .timeout(const Duration(seconds: 6));
       }
       if (entries.isEmpty) return;
+
+      // Safe Read-Before-Write Merge: NEVER overwrite another student's newer/higher
+      // Firebase score with a stale local copy from this device!
+      final remoteByKey = <String, LeaderboardEntry>{};
+      try {
+        final remoteResp = await http
+            .get(Uri.parse('$kFirebaseRtdbBaseUrl/eg11/leaderboard.json'))
+            .timeout(const Duration(seconds: 6));
+        if (remoteResp.statusCode == 200 &&
+            remoteResp.body.isNotEmpty &&
+            remoteResp.body.trim() != 'null') {
+          final decoded = jsonDecode(remoteResp.body);
+          if (decoded is Map<String, dynamic>) {
+            for (final kv in decoded.entries) {
+              if (kv.value is Map<String, dynamic>) {
+                try {
+                  final parsed = LeaderboardEntry.fromJson(
+                    kv.value as Map<String, dynamic>,
+                  );
+                  remoteByKey[kv.key] = parsed;
+                } catch (_) {}
+              }
+            }
+          }
+        }
+      } catch (_) {}
+
       final patchMap = <String, dynamic>{};
       for (final e in entries) {
         final nameKey = e.studentName.trim().toLowerCase();
         if (nameKey.isEmpty) continue;
-        patchMap[_firebaseSafeKey(nameKey)] = _compactCloudLeaderboardEntry(e);
+        final safeKey = _firebaseSafeKey(nameKey);
+        final remote = remoteByKey[safeKey];
+        if (remote == null) {
+          // Only upload brand-new rows if they have real activity or profile data
+          if (e.totalPoints > 0 ||
+              e.totalStars > 0 ||
+              e.totalDiamonds > 0 ||
+              e.isPro ||
+              e.lessonsCompleted > 0 ||
+              e.dateOfBirth.trim().isNotEmpty ||
+              e.linkedGoogleAccount.trim().isNotEmpty) {
+            patchMap[safeKey] = _compactCloudLeaderboardEntry(e);
+          }
+          continue;
+        }
+        // Merge local + remote using max() so scores, stars, diamonds, PRO & unlocks NEVER go backwards
+        final mergedList = mergeLeaderboards([remote], [e]);
+        if (mergedList.isEmpty) continue;
+        final merged = mergedList.first;
+        final improved = merged.totalPoints > remote.totalPoints ||
+            merged.totalStars > remote.totalStars ||
+            merged.totalDiamonds > remote.totalDiamonds ||
+            merged.lessonsCompleted > remote.lessonsCompleted ||
+            (merged.isPro && !remote.isPro) ||
+            merged.unlockedUnits.length > remote.unlockedUnits.length ||
+            (merged.linkedGoogleAccount.trim().isNotEmpty &&
+                remote.linkedGoogleAccount.trim().isEmpty) ||
+            (merged.studentClass.trim().isNotEmpty &&
+                merged.studentClass.trim() != remote.studentClass.trim() &&
+                merged.updatedAt.isAfter(remote.updatedAt)) ||
+            (merged.avatarUrl.trim().isNotEmpty &&
+                merged.avatarUrl.trim() != remote.avatarUrl.trim() &&
+                merged.updatedAt.isAfter(remote.updatedAt));
+        if (improved) {
+          patchMap[safeKey] = _compactCloudLeaderboardEntry(merged);
+        }
       }
       if (patchMap.isEmpty) return;
       await http
