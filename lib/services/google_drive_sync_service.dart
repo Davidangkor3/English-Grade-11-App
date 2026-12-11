@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import '../utils/io_compat.dart';
 import 'dart:typed_data';
@@ -427,7 +427,7 @@ class GoogleDriveSyncService {
         return (
           account: null,
           error:
-              'Google OAuth is not configured for this APK yet (ApiException: 10 — register com.palsophakdiy.english_grade11_unit1 + SHA-1 in Google Cloud / Firebase).'
+              'Google OAuth is not configured for this APK yet (ApiException: 10 â€” register com.palsophakdiy.english_grade11_unit1 + SHA-1 in Google Cloud / Firebase).'
         );
       }
       return (account: null, error: raw);
@@ -844,7 +844,7 @@ class GoogleDriveSyncService {
       return destFile.path;
     }
 
-    // Source 1 (Instant < 1–2s): Wikimedia Commons Bitmap Search API (gsrnamespace=6)
+    // Source 1 (Instant < 1â€“2s): Wikimedia Commons Bitmap Search API (gsrnamespace=6)
     try {
       final commonsUri = Uri.parse(
         'https://commons.wikimedia.org/w/api.php?action=query&generator=search'
@@ -979,14 +979,14 @@ class GoogleDriveSyncService {
   String _extractUnitTopicFromTitle(String title) {
     final trimmed = title.trim();
     if (RegExp(
-      r'^UNIT\s+\d+[A-Z]?\s*(?:[—\-:]\s*)?$',
+      r'^UNIT\s+\d+[A-Z]?\s*(?:[â€”\-:]\s*)?$',
       caseSensitive: false,
     ).hasMatch(trimmed)) {
       return '';
     }
     final cleaned = trimmed
         .replaceFirst(
-          RegExp(r'^UNIT\s+\d+[A-Z]?\s*[—\-:]\s*', caseSensitive: false),
+          RegExp(r'^UNIT\s+\d+[A-Z]?\s*[â€”\-:]\s*', caseSensitive: false),
           '',
         )
         .trim();
@@ -1004,7 +1004,7 @@ class GoogleDriveSyncService {
     caseSensitive: false,
   );
 
-  /// Strict Grade 11 guardrail: detects any Grade 12 / BacII (2007–2025) unit,
+  /// Strict Grade 11 guardrail: detects any Grade 12 / BacII (2007â€“2025) unit,
   /// mock exam, vocabulary category, or reading passage that leaked from a
   /// legacy shared `unit1_book_bank` directory or cloud backup so it is
   /// automatically purged and never shown inside English Grade 11.
@@ -1106,7 +1106,7 @@ class GoogleDriveSyncService {
         }
         if (uid == '1B' &&
             u.title.toUpperCase().contains('DAILY ROUTINES')) {
-          final expected1B = 'UNIT 1B — $topic1A';
+          final expected1B = 'UNIT 1B â€” $topic1A';
           if (u.title != expected1B) {
             u.title = expected1B;
             changed = true;
@@ -1125,7 +1125,7 @@ class GoogleDriveSyncService {
                     bTopic == 'NEW LESSON TOPIC' ||
                     bTopic.contains('DAILY ROUTINES') ||
                     bTopic != aTopicUpper)) {
-              final expectedTitle = 'UNIT $uid — $aTopic';
+              final expectedTitle = 'UNIT $uid â€” $aTopic';
               if (u.title != expectedTitle) {
                 u.title = expectedTitle;
                 changed = true;
@@ -1365,7 +1365,7 @@ class GoogleDriveSyncService {
     );
   }
 
-  // --- Custom Data-Driven Game Specs (Teacher Overrides for Games 1–4) ---
+  // --- Custom Data-Driven Game Specs (Teacher Overrides for Games 1â€“4) ---
   UnitDataGameSpec _resolveGameSpecImages(
     UnitDataGameSpec spec,
     String appDirPath, {
@@ -3774,7 +3774,7 @@ class GoogleDriveSyncService {
     }
     await saveCategoriesLocally(incomingCats);
     // Ensure incoming units & read-along passages are immediately sanitized
-    // against any Grade 12 / BacII (2007–2025) contamination.
+    // against any Grade 12 / BacII (2007â€“2025) contamination.
     await loadUnitsConfigLocally();
     await loadReadAlongPassagesLocally();
 
@@ -4099,7 +4099,7 @@ class GoogleDriveSyncService {
   }
 
   static const String googleSheetTitle =
-      'English Grade 11 — Scores & Homework';
+      'English Grade 11 â€” Scores & Homework';
 
   static String googleSheetTitleForAcademicYear([String? academicYear]) {
     final clean = (academicYear ?? '').trim();
@@ -4413,3 +4413,4 @@ class StudentPresenceRecord {
     );
   }
 }
+

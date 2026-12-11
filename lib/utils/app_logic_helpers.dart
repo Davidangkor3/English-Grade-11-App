@@ -625,6 +625,26 @@ String generateActivationCodeForRequest(String requestId) {
   return key.toString();
 }
 
+/// Extracts the canonical 8-character uppercase alphanumeric tail of a Device / Request ID
+/// (e.g. `DEV_1796724431177000_16867523` -> `16867523`, `EG11-U4-16867523` -> `16867523`).
+String extractCanonicalDeviceTail(String rawRequestId) {
+  var s = rawRequestId.trim().toUpperCase();
+  s = s.replaceFirst(RegExp(r'^EG11-U\d+-'), '');
+  final alnum = s.replaceAll(RegExp(r'[^A-Z0-9]'), '');
+  if (alnum.isEmpty) return '';
+  return alnum.length > 8 ? alnum.substring(alnum.length - 8) : alnum;
+}
+
+/// Formats the canonical Whole-Book / Unit Request ID shown on [UnitUnlockDialog]
+/// for a given [unitNumber] and raw [deviceIdOrRequestId].
+String formatUnitRequestIdForDevice({
+  required int unitNumber,
+  required String deviceIdOrRequestId,
+}) {
+  final tail = extractCanonicalDeviceTail(deviceIdOrRequestId);
+  return 'EG11-U$unitNumber-${tail.isNotEmpty ? tail : 'DEV1'}';
+}
+
 /// Generates the deterministic 8-character unit activation code for a given [unitNumber] and [requestId].
 String generateUnitActivationCode({
   required int unitNumber,
@@ -634,20 +654,54 @@ String generateUnitActivationCode({
   return generateActivationCodeForRequest('EG11-U$unitNumber-$cleanId');
 }
 
-/// Verifies whether [enteredCode] is valid for [unitNumber] and [requestId].
+/// Verifies whether [enteredCode] is valid for [unitNumber] and [requestId]
+/// (or any unit 2..35 bound to this device's canonical 8-char tail / [fullDeviceId],
+/// since Whole-Book keys unlock all Units 1–35 on this single device).
 bool verifyUnitActivationCode({
   required int unitNumber,
   required String requestId,
   required String enteredCode,
+  String? fullDeviceId,
 }) {
-  final cleanCode = enteredCode.trim();
+  final cleanCode = enteredCode.trim().toLowerCase();
   if (cleanCode.isEmpty) return false;
-  final expected = generateUnitActivationCode(
+
+  // 1. Exact request/unit check (100% backwards compatible)
+  final expectedExact = generateUnitActivationCode(
     unitNumber: unitNumber,
     requestId: requestId,
   );
-  if (cleanCode.toLowerCase() == expected.toLowerCase()) {
+  if (cleanCode == expectedExact.toLowerCase()) {
     return true;
+  }
+
+  // 2. Accept Whole-Book keys generated for this exact device across any Unit 2..35
+  //    or from the student's full synced DEV_... ID.
+  final fullClean = (fullDeviceId ?? '').trim().toUpperCase();
+  final tail = extractCanonicalDeviceTail(
+    fullClean.isNotEmpty ? fullClean : requestId,
+  );
+  for (int u = 2; u <= 35; u++) {
+    if (tail.isNotEmpty) {
+      final byUnitReq = generateUnitActivationCode(
+        unitNumber: u,
+        requestId: 'EG11-U$u-$tail',
+      );
+      if (cleanCode == byUnitReq.toLowerCase()) return true;
+
+      final byShortTail = generateUnitActivationCode(
+        unitNumber: u,
+        requestId: tail,
+      );
+      if (cleanCode == byShortTail.toLowerCase()) return true;
+    }
+    if (fullClean.isNotEmpty) {
+      final byFullDev = generateUnitActivationCode(
+        unitNumber: u,
+        requestId: fullClean,
+      );
+      if (cleanCode == byFullDev.toLowerCase()) return true;
+    }
   }
   return false;
 }
@@ -659,15 +713,30 @@ String generateProActivationCode({required String requestId}) {
   return generateActivationCodeForRequest('EG11-PRO3USD-$cleanId');
 }
 
-/// Verifies whether [enteredCode] is a valid device-bound PRO Tier activation key.
+/// Verifies whether [enteredCode] is a valid device-bound PRO Tier activation key
+/// (supports full `DEV_...` IDs as well as `EG11-U#-<tail>` Request IDs from this same device).
 bool verifyProActivationCode({
   required String requestId,
   required String enteredCode,
 }) {
-  final cleanCode = enteredCode.trim();
+  final cleanCode = enteredCode.trim().toLowerCase();
   if (cleanCode.isEmpty) return false;
   final expected = generateProActivationCode(requestId: requestId);
-  return cleanCode.toLowerCase() == expected.toLowerCase();
+  if (cleanCode == expected.toLowerCase()) return true;
+
+  final tail = extractCanonicalDeviceTail(requestId);
+  if (tail.isNotEmpty) {
+    if (cleanCode == generateProActivationCode(requestId: tail).toLowerCase()) {
+      return true;
+    }
+    for (int u = 2; u <= 35; u++) {
+      final fromUnitScreenId = generateProActivationCode(
+        requestId: 'EG11-U$u-$tail',
+      );
+      if (cleanCode == fromUnitScreenId.toLowerCase()) return true;
+    }
+  }
+  return false;
 }
 
 /// Computes a tamper-evident integrity signature binding Pro status to a device & student.

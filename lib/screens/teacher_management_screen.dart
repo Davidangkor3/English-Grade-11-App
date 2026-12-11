@@ -1722,6 +1722,92 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen>
     );
   }
 
+  List<KeyGenStudentOption> _buildKeyGenStudentOptions() {
+    final profiles = _buildStudentProfiles();
+    return profiles
+        .map(
+          (p) => KeyGenStudentOption(
+            studentId: p.studentId.trim(),
+            studentName: p.displayName.trim(),
+            className: _studentClassOf(p),
+            deviceId: (p.leaderboardEntry?.deviceId ?? '').trim(),
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  Future<void> _saveStudentFromKeyGen(
+    String oldName,
+    String newName,
+    String className,
+    String studentId,
+  ) async {
+    final oldKey = oldName.trim().toLowerCase();
+    final newKey = newName.trim().toLowerCase();
+    final existingGender =
+        (_studentGenderByKey[oldKey] ?? _studentGenderByKey[newKey] ?? '')
+            .trim();
+    setState(() {
+      if (className.isNotEmpty) {
+        _customClassGroups.add(className);
+      }
+      if (oldKey != newKey) {
+        _studentIdByKey.remove(oldKey);
+        _studentGenderByKey.remove(oldKey);
+        _studentClassByKey.remove(oldKey);
+      }
+      if (studentId.isNotEmpty) {
+        _studentIdByKey[newKey] = studentId;
+      }
+      if (className.isNotEmpty) {
+        _studentClassByKey[newKey] = className;
+      }
+      if (existingGender.isNotEmpty) {
+        _studentGenderByKey[newKey] = existingGender;
+      }
+      final rIdx = _roster.indexWhere((r) => r.trim().toLowerCase() == oldKey);
+      if (rIdx >= 0) {
+        _roster[rIdx] = newName;
+      } else if (!_roster.any((r) => r.trim().toLowerCase() == newKey)) {
+        _roster.add(newName);
+      }
+      final lbIdx = _leaderboard.indexWhere(
+        (e) =>
+            e.studentName.trim().toLowerCase() == oldKey ||
+            e.studentName.trim().toLowerCase() == newKey,
+      );
+      if (lbIdx >= 0) {
+        final json = Map<String, dynamic>.from(_leaderboard[lbIdx].toJson());
+        json['studentName'] = newName;
+        if (className.isNotEmpty) json['studentClass'] = className;
+        if (studentId.isNotEmpty) json['studentId'] = studentId;
+        json['updatedAt'] = DateTime.now().toIso8601String();
+        _leaderboard[lbIdx] = LeaderboardEntry.fromJson(json);
+      }
+    });
+    await widget.onUpdateRoster(List<String>.from(_roster));
+    if (className.isNotEmpty) {
+      await widget.onUpdateStudentClass?.call(newName, className);
+    }
+    await widget.onEditStudentInfo?.call(
+      oldName,
+      newName: newName,
+      newClass: className,
+      studentId: studentId,
+      gender: existingGender,
+    );
+  }
+
+  void _openActivationKeyGenerator() {
+    showDialog(
+      context: context,
+      builder: (ctx) => TeacherActivationCodeGeneratorDialog(
+        students: _buildKeyGenStudentOptions(),
+        onSaveStudentInfo: _saveStudentFromKeyGen,
+      ),
+    );
+  }
+
   void _showEditStudentInfoDialog(
     _StudentProfileSummary student,
     List<String> existingGroups,
@@ -3374,14 +3460,9 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen>
             onPressed: _openCustomizeRewardWheelDialog,
           ),
           IconButton(
-            tooltip: 'Unit Activation Key Generator (\$1 Unlocks)',
+            tooltip: 'Sell & Lock • Activation Key Generator (Grade 11A–11G)',
             icon: const Icon(Icons.key_rounded, size: 20),
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (ctx) => const TeacherActivationCodeGeneratorDialog(),
-              );
-            },
+            onPressed: _openActivationKeyGenerator,
           ),
           if (Platform.isWindows)
             isNarrow
@@ -5499,13 +5580,8 @@ class _TeacherManagementScreenState extends State<TeacherManagementScreen>
                     ),
                     OutlinedButton.icon(
                       icon: const Icon(Icons.key_rounded, size: 18),
-                      label: const Text('Activation Key Generator'),
-                      onPressed: () {
-                        showDialog(
-                          context: context,
-                          builder: (ctx) => const TeacherActivationCodeGeneratorDialog(),
-                        );
-                      },
+                      label: const Text('Sell & Lock Key Generator'),
+                      onPressed: _openActivationKeyGenerator,
                     ),
                     if (Platform.isWindows)
                       OutlinedButton.icon(
